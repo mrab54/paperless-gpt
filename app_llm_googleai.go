@@ -97,14 +97,48 @@ func (p *GoogleAIProvider) GenerateContent(ctx context.Context, messages []llms.
 	if !ok {
 		return nil, fmt.Errorf("first message part is not TextContent")
 	}
-	result, err := p.GenerateText(ctx, textPart.Text)
-	if err != nil {
-		return nil, err
+
+	// Prepare generation config with thinking budget if set
+	var genConfig *genai.GenerateContentConfig
+	if p.thinkingBudget != nil {
+		genConfig = &genai.GenerateContentConfig{
+			ThinkingConfig: &genai.ThinkingConfig{
+				ThinkingBudget: genai.Ptr(*p.thinkingBudget),
+			},
+		}
 	}
+
+	resp, err := p.client.Models.GenerateContent(ctx, p.model, genai.Text(textPart.Text), genConfig)
+	if err != nil {
+		return nil, fmt.Errorf("googleai GenerateContent API error: %w", err)
+	}
+
+	if resp == nil || len(resp.Candidates) == 0 {
+		return nil, fmt.Errorf("googleai GenerateContent API returned empty response")
+	}
+
+	candidate := resp.Candidates[0]
+	if candidate.Content == nil || len(candidate.Content.Parts) == 0 {
+		return nil, fmt.Errorf("googleai GenerateContent API returned a candidate with no content")
+	}
+
+	text := candidate.Content.Parts[0].Text
+	if text == "" {
+		return nil, fmt.Errorf("googleai GenerateContent API returned a candidate with empty text")
+	}
+
+	genInfo := map[string]any{}
+	if resp.UsageMetadata != nil {
+		genInfo["PromptTokens"] = int(resp.UsageMetadata.PromptTokenCount)
+		genInfo["CompletionTokens"] = int(resp.UsageMetadata.CandidatesTokenCount)
+		genInfo["TotalTokens"] = int(resp.UsageMetadata.TotalTokenCount)
+	}
+
 	return &llms.ContentResponse{
 		Choices: []*llms.ContentChoice{
 			{
-				Content: result,
+				Content:        text,
+				GenerationInfo: genInfo,
 			},
 		},
 	}, nil

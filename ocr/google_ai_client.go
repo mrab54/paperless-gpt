@@ -182,10 +182,18 @@ func (p *GoogleAIProvider) GenerateContent(ctx context.Context, messages []llms.
 		return nil, fmt.Errorf("googleai GenerateContent API returned no non-thinking text parts")
 	}
 
+	genInfo := map[string]any{}
+	if resp.UsageMetadata != nil {
+		genInfo["PromptTokens"] = int(resp.UsageMetadata.PromptTokenCount)
+		genInfo["CompletionTokens"] = int(resp.UsageMetadata.CandidatesTokenCount)
+		genInfo["TotalTokens"] = int(resp.UsageMetadata.TotalTokenCount)
+	}
+
 	return &llms.ContentResponse{
 		Choices: []*llms.ContentChoice{
 			{
-				Content: sb.String(),
+				Content:        sb.String(),
+				GenerationInfo: genInfo,
 			},
 		},
 	}, nil

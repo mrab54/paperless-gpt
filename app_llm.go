@@ -67,6 +67,10 @@ func (app *App) getSuggestedCorrespondent(ctx context.Context, content string, s
 		return "", fmt.Errorf("error getting response from LLM: %v", err)
 	}
 
+	if genInfo := completion.Choices[0].GenerationInfo; genInfo != nil {
+		log.WithFields(genInfo).Info("LLM token usage for correspondent suggestion")
+	}
+
 	response := stripReasoning(strings.TrimSpace(completion.Choices[0].Content))
 	return response, nil
 }
@@ -135,6 +139,10 @@ func (app *App) getSuggestedTags(
 	if err != nil {
 		logger.Errorf("Error getting response from LLM: %v", err)
 		return nil, fmt.Errorf("error getting response from LLM: %v", err)
+	}
+
+	if genInfo := completion.Choices[0].GenerationInfo; genInfo != nil {
+		logger.WithFields(genInfo).Info("LLM token usage for tag suggestion")
 	}
 
 	response := stripReasoning(completion.Choices[0].Content)
@@ -223,6 +231,10 @@ func (app *App) getSuggestedDocumentType(
 		return "", fmt.Errorf("error getting response from LLM: %v", err)
 	}
 
+	if genInfo := completion.Choices[0].GenerationInfo; genInfo != nil {
+		logger.WithFields(genInfo).Info("LLM token usage for document type suggestion")
+	}
+
 	response := strings.TrimSpace(stripReasoning(completion.Choices[0].Content))
 
 	// Validate that the response is in the available document types list
@@ -291,6 +303,10 @@ func (app *App) getSuggestedTitle(ctx context.Context, content string, originalT
 	if err != nil {
 		return "", fmt.Errorf("error getting response from LLM: %v", err)
 	}
+	if genInfo := completion.Choices[0].GenerationInfo; genInfo != nil {
+		logger.WithFields(genInfo).Info("LLM token usage for title suggestion")
+	}
+
 	result := stripReasoning(completion.Choices[0].Content)
 	return strings.TrimSpace(strings.Trim(result, "\"")), nil
 }
@@ -347,6 +363,10 @@ func (app *App) getSuggestedCreatedDate(ctx context.Context, content string, log
 	if err != nil {
 		return "", fmt.Errorf("error getting response from LLM: %v", err)
 	}
+	if genInfo := completion.Choices[0].GenerationInfo; genInfo != nil {
+		logger.WithFields(genInfo).Info("LLM token usage for created date suggestion")
+	}
+
 	result := stripReasoning(completion.Choices[0].Content)
 	return strings.TrimSpace(strings.Trim(result, "\"")), nil
 }
@@ -424,6 +444,10 @@ func (app *App) getSuggestedCustomFields(ctx context.Context, doc Document, sele
 	})
 	if err != nil {
 		return nil, fmt.Errorf("error getting response from LLM for custom fields: %v", err)
+	}
+
+	if genInfo := completion.Choices[0].GenerationInfo; genInfo != nil {
+		logger.WithFields(genInfo).Info("LLM token usage for custom field suggestion")
 	}
 
 	response := stripReasoning(completion.Choices[0].Content)
